@@ -1,0 +1,68 @@
+# ── Virtual Environment ────────────────────────────────────────────────────────
+rsa_venv/
+venv/
+.venv/
+env/
+
+# ── RSA User Data (machine-specific, contains private memory) ─────────────────
+# These live in ~/.rsa_agent/ but gitignore them if ever copied locally.
+# knowledge_bank.json may contain proprietary software descriptions — never commit.
+config.json
+memory.json
+knowledge_bank.json
+
+# ── Secrets & Credentials ─────────────────────────────────────────────────────
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+
+# ── OS Files ───────────────────────────────────────────────────────────────────
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.fuse_hidden*
+.Trash-*
+
+# ── Python ─────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Streamlit ──────────────────────────────────────────────────────────────────
+.streamlit/secrets.toml
+
+# ── Editors & IDEs ─────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# ── Logs & Temp ────────────────────────────────────────────────────────────────
+*.log
+*.tmp
+*.bak

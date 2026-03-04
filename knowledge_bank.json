@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "id": "a1b2c3d4",
+      "name": "System Overview",
+      "content": "The software is a Maritime ERP platform called VesselOps ERP, used by shipping companies to manage fleet operations. It covers voyage planning, cargo management, bunker procurement, port operations, crewing, and maintenance. The system is web-based and built on a multi-tenant architecture. Each shipping company (tenant) manages multiple vessels. Data is structured around the Vessel as the core entity — all operational records are anchored to a specific Vessel and Voyage.",
+      "created_at": "2025-01-01T09:00:00",
+      "active": true
+    },
+    {
+      "id": "b2c3d4e5",
+      "name": "User Roles & Permissions",
+      "content": "The system has the following user roles:\n\n- Fleet Manager: Full read/write access to all modules across all vessels. Can approve voyages and authorize procurement.\n- Superintendent: Read/write access to maintenance, crewing, and port operations. Read-only on cargo and bunker financials.\n- Port Captain: Read/write access to voyage planning, cargo, and port operations. Cannot edit crew records.\n- Chief Officer: Read/write access to cargo management and stowage modules only. Read-only on voyage financials.\n- Second Officer: Read-only access to voyage and cargo modules. Can submit watch reports.\n- Port Agent: External role. Read-only access to port call data and vessel arrival/departure. No access to financials.\n- Finance Controller: Read/write access to all financial modules. Read-only on operational modules.\n\nPermission checks are enforced at the API layer. UI elements are hidden for roles without access, but the AC must also cover API-level enforcement.",
+      "created_at": "2025-01-01T09:05:00",
+      "active": true
+    },
+    {
+      "id": "c3d4e5f6",
+      "name": "Cargo Management Module",
+      "content": "The Cargo Management module handles all cargo planning and recording for bulk carriers and general cargo vessels.\n\nKey screens:\n1. Cargo Hold Grid (Stowage Tab)\n   - Columns: Hold No (integer, 1–8), Cargo Type (dropdown), Max Capacity m³ (decimal, read-only), Max Capacity MT (decimal, read-only), Loaded m³ (decimal, editable), Loaded MT (decimal, editable), Remaining Capacity m³ (decimal, auto-calculated, read-only), Remaining Capacity MT (decimal, auto-calculated, read-only), Ullage (decimal, editable), Stow Factor (decimal, editable)\n   - Editable by: Chief Officer, Port Captain\n   - Read-only for: All other roles\n\n2. Bill of Lading Grid (Cargo Documents Tab)\n   - Columns: BL No (text), Shipper (text), Consignee (text), Port of Loading (lookup), Port of Discharge (lookup), Description (text), Quantity MT (decimal), Quantity m³ (decimal), Freight Rate (decimal), Freight Currency (dropdown), Status (Draft/Issued/Amended)\n   - Editable by: Port Captain, Fleet Manager\n\n3. Cargo Summary Panel (read-only aggregate)\n   - Total Loaded MT, Total Remaining MT, Total Loaded m³, Total Remaining m³, Deadweight Utilization %\n\nBusiness rules:\n- Remaining Capacity m³ = Max Capacity m³ − Loaded m³\n- Remaining Capacity MT = Max Capacity MT − Loaded MT\n- Deadweight Utilization % = (Total Loaded MT / Vessel DWT) × 100\n- Loaded MT cannot exceed Max Capacity MT — system must block with validation error\n- Loaded m³ cannot exceed Max Capacity m³ — system must block with validation error\n- NULL or blank Loaded values should be treated as zero in all calculations",
+      "created_at": "2025-01-01T09:10:00",
+      "active": true
+    },
+    {
+      "id": "d4e5f6g7",
+      "name": "Bunker Management Module",
+      "content": "The Bunker Management module tracks fuel procurement, consumption, and stock across all vessels.\n\nKey grids:\n1. Bunker Stock Grid (Bunker Tab → Stock sub-tab)\n   - Columns: Fuel Type (HFO/VLSFO/MGO/MDO/LNG), Opening Stock MT, Received MT, Consumed MT, ROB MT (Remaining on Board, auto-calculated), Density (g/cm³), Calorific Value (MJ/kg), Sulphur Content % (decimal)\n   - ROB MT = Opening Stock MT + Received MT − Consumed MT\n   - Editable by: Chief Engineer (not yet in roles table — add to requirements), Superintendent\n\n2. Bunker Procurement Grid (Procurement Tab)\n   - Columns: Port (lookup), Supplier (text), Fuel Type, Quantity MT Ordered, Quantity MT Delivered, Price USD/MT, Total Cost USD, Delivery Date, Invoice No, Status (Ordered/Delivered/Invoiced/Paid)\n   - Editable by: Fleet Manager, Superintendent\n   - Finance Controller can edit Status to Invoiced/Paid only\n\nBusiness rules:\n- ROB cannot go negative — system must warn if Consumed MT > Opening + Received\n- Sulphur Content must be ≤ 0.50% in ECA zones (Emission Control Areas) — validation required at Port of Call entry\n- Price × Quantity Delivered = Total Cost (auto-calculated, not editable)",
+      "created_at": "2025-01-01T09:15:00",
+      "active": true
+    },
+    {
+      "id": "e5f6g7h8",
+      "name": "Voyage Module",
+      "content": "The Voyage module manages the full lifecycle of a vessel voyage from planning to completion.\n\nVoyage States: Draft → Approved → In Progress → Completed → Archived\nOnly Fleet Manager can approve voyages. Port Captain can create/edit Draft voyages.\n\nKey data entities:\n- Voyage: Voyage No (auto-generated, format VYG-YYYY-NNNN), Vessel, Trade Route, Charter Party Type (Time Charter/Voyage Charter/Bareboat), Charterer, ETA, ETD, Status\n- Port Call: Sequence No, Port (lookup against Port Master), Arrival (datetime), Departure (datetime), Port Agent, Purpose (Loading/Discharging/Bunkering/Repair/Deviation)\n- Sea Passage: Leg No, From Port, To Port, Distance NM, Speed Knots, ETA, Fuel Mode (ECO/Normal/Full)\n\nGolden Record rule: Once a Voyage status moves to 'In Progress', the following fields become locked and cannot be edited without a formal amendment workflow: Vessel, Charter Party Type, Charterer. Any change requires Fleet Manager approval and creates an audit trail entry.\n\nHistorical data: Completed and Archived voyages are read-only for all roles. No field on a completed voyage can be edited — any correction requires a new Supplementary Record linked to the original voyage.",
+      "created_at": "2025-01-01T09:20:00",
+      "active": true
+    },
+    {
+      "id": "f6g7h8i9",
+      "name": "Vessel Master Data",
+      "content": "The Vessel entity is the root record for all operational data. Key fields:\n\n- IMO No (9-digit, unique, immutable after creation)\n- Vessel Name (text, editable by Fleet Manager only)\n- Flag State (lookup, ISO country code)\n- Vessel Type (Bulk Carrier / Container / Tanker / General Cargo / RORO / LNG Carrier)\n- DWT (Deadweight Tonnage, MT — decimal, used in cargo utilization calculations)\n- GRT (Gross Register Tonnage)\n- LOA (Length Overall, metres)\n- Beam (metres)\n- Draft Laden (metres)\n- Draft Ballast (metres)\n- Built Year (integer)\n- Classification Society (Lloyd's / DNV / BV / ABS / NK / KR)\n- P&I Club (text)\n\nGolden Record: IMO No, DWT, GRT, LOA, Beam are considered Golden Record fields. Changes to these fields require dual approval (Fleet Manager + Finance Controller) and are audit-logged with before/after values and approver identity.\n\nVessel status: Active / Laid Up / In Dry Dock / Sold / Scrapped. Voyages can only be created for Active vessels.",
+      "created_at": "2025-01-01T09:25:00",
+      "active": true
+    },
+    {
+      "id": "g7h8i9j0",
+      "name": "Port Master Data",
+      "content": "The Port Master is a reference data table used across Voyage, Cargo, and Bunker modules.\n\nFields: UN/LOCODE (5-char, unique), Port Name, Country, Latitude (decimal), Longitude (decimal), Time Zone (UTC offset), Is ECA Zone (boolean — affects bunker sulphur validation), Pilotage Required (boolean), Port Authority (text), Typical Berth Draft Limit (metres).\n\nPorts are managed centrally by Fleet Manager. Port Agents and operational roles can look up but not edit port records.\n\nECA Zones currently flagged: North Sea, Baltic Sea, North American Coastal Zone, US Caribbean Zone.",
+      "created_at": "2025-01-01T09:30:00",
+      "active": true
+    },
+    {
+      "id": "h8i9j0k1",
+      "name": "Audit & Compliance Rules",
+      "content": "The following actions must always generate an immutable audit log entry with: Timestamp (UTC), User ID, User Role, Action Type, Record ID, Field Name, Old Value, New Value.\n\nAudit-triggering actions:\n- Any change to a Golden Record field (Vessel DWT, GRT, LOA, Beam, IMO No)\n- Voyage status transitions (especially Draft→Approved, In Progress→Completed)\n- Deletion of any record (soft delete only — records are never physically deleted)\n- Role assignment or permission changes\n- Any financial approval (Bunker procurement status → Invoiced/Paid)\n- Amendment of any locked voyage field (requires amendment workflow)\n\nAudit logs are stored in a separate append-only audit schema. No user role — including system administrators — can edit or delete audit records. Audit logs must be exportable to CSV by Finance Controller and Fleet Manager.\n\nData retention: Operational records retained for 7 years. Audit logs retained for 10 years. Regulatory requirement under ISM Code and MARPOL.",
+      "created_at": "2025-01-01T09:35:00",
+      "active": true
+    },
+    {
+      "id": "i9j0k1l2",
+      "name": "Calculation Engine Rules",
+      "content": "Standard calculation rules applied across modules:\n\n1. Remaining Capacity: Result = Max − Used. Never display negative — show 0 and trigger validation error if Used > Max.\n2. Utilization %: (Used / Max) × 100. Round to 2 decimal places. Display as percentage with % symbol.\n3. ROB (Remaining on Board): Opening + Received − Consumed. Cannot go negative.\n4. ETA calculation: Departure datetime + (Distance NM / Speed Knots) expressed as hours. Time zone conversion applied at Port of Call.\n5. Freight calculation: Quantity MT × Freight Rate = Freight Amount. Currency conversion uses rate from system FX table at date of BL issuance.\n6. NULL handling: All NULL numeric inputs are treated as 0 in calculations. A NULL result field should display as '—' (em dash), not 0 or blank.\n7. Rounding: All MT values rounded to 3 decimal places. All m³ values rounded to 2 decimal places. All financial values rounded to 2 decimal places. All percentage values rounded to 2 decimal places.\n8. Unit display: MT always displayed as 'MT', cubic metres as 'm³', nautical miles as 'NM', knots as 'kn', currency as ISO code prefix (e.g. USD 1,250.00).",
+      "created_at": "2025-01-01T09:40:00",
+      "active": true
+    },
+    {
+      "id": "j0k1l2m3",
+      "name": "UI & Grid Conventions",
+      "content": "Standard UI conventions used throughout VesselOps ERP:\n\n- All grids use inline editing (click cell to edit, Tab to move to next editable cell)\n- Read-only cells have a light grey background (#F5F5F5) and no cursor change on hover\n- Editable cells have a white background and show a blue border (#1A73E8) on focus\n- Validation errors display inline below the cell in red text, not as a modal\n- Mandatory fields are marked with a red asterisk (*) in the column header\n- Auto-calculated fields show a formula icon (ƒ) in the column header and are always read-only\n- Grids have a frozen header row and frozen first column (Hold No, BL No, etc.)\n- Grid rows are saved on blur (leaving the row), not on each keystroke\n- Unsaved changes indicator: orange dot on the tab label\n- Bulk save button ('Save All') commits all pending row changes in one transaction\n- Export to Excel button available on all grids for roles with read access\n- Column widths are user-resizable and persist per user per grid in localStorage",
+      "created_at": "2025-01-01T09:45:00",
+      "active": true
+    },
+    {
+      "id": "k1l2m3n4",
+      "name": "Integration Points",
+      "content": "VesselOps ERP integrates with the following external systems:\n\n1. S&P Global (Platts) — bunker price feed. Price data syncs daily at 06:00 UTC. Used as reference in Bunker Procurement module. Field: Platts Reference Price (read-only, date-stamped).\n2. IHS Markit — vessel particulars verification. IMO-linked data pull on vessel creation to pre-populate DWT, GRT, vessel type. User can override but override is audit-logged.\n3. Port MIS (Port Management Information System) — bilateral port call data exchange via REST API. Arrival/departure confirmations push from Port MIS to Voyage module.\n4. Accounting System (SAP) — financial postings. Bunker invoices and freight receipts post to SAP via nightly batch job. SAP posting status reflected in VesselOps (Pending/Posted/Error).\n5. Document Management System (SharePoint) — Bill of Lading PDFs and Cargo Manifests stored in SharePoint. VesselOps stores the SharePoint document URL as a link field, not the document itself.\n\nIntegration failures: If an external integration fails, the field sourced from that integration should display 'Sync Error' in amber with a retry button. The record should remain editable using manually entered data.",
+      "created_at": "2025-01-01T09:50:00",
+      "active": true
+    },
+    {
+      "id": "l2m3n4o5",
+      "name": "INACTIVE EXAMPLE — Legacy Freight Module",
+      "content": "This entry is intentionally inactive. It describes the legacy Freight Calculator module that was decommissioned in v4.2 and replaced by the BL-based freight calculation in the Cargo module. Do not reference this module in new requirements. Kept for historical context only.",
+      "created_at": "2025-01-01T09:55:00",
+      "active": false
+    }
+  ]
+}
